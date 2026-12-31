@@ -1,15 +1,16 @@
 const express=require('express'),http=require('http'),{Server}=require('socket.io'),path=require('path');
 const app=express(),srv=http.createServer(app),io=new Server(srv,{maxHttpBufferSize:1e4});
 app.get('/',(q,r)=>r.sendFile(path.join(__dirname,'index.html')));
-const rooms=new Map(),ROLES=['gurpreet','manju'];
+const rooms=new Map(),ROLES=['p1','p2','p3','p4'];
 io.on('connection',s=>{
   let code,role,R;
   s.on('join',(d,ack)=>{
     if(typeof ack!=='function'||!d||!/^[a-z0-9]{8,32}$/.test(d.room))return;
     code=d.room; R=rooms.get(code)||{p:{},chat:[],seats:[null,null]}; rooms.set(code,R);
-    const want=ROLES.includes(d.role)?d.role:'gurpreet';
+    const want=ROLES.includes(d.role)?d.role:'p1';
+    const name=String(d.look&&d.look.name||'').trim().slice(0,14)||'Friend'; d.look={...d.look,name};
     role=ROLES.find(r=>R.p[r]&&R.p[r].pid===d.pid) || [want,...ROLES].find(r=>!R.p[r]);
-    if(!role)return ack({error:'This world already has two people in it.'});
+    if(!role)return ack({error:'This room is full (4 players).'});
     R.p[role]={id:s.id,pid:d.pid,look:d.look}; s.join(code);
     const others={}; for(const r in R.p) if(r!==role) others[r]=R.p[r].look;
     ack({role,others,chat:R.chat,seats:R.seats});
