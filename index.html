@@ -15,7 +15,7 @@ h1{font-size:clamp(30px,8vw,64px)}#start button{background:#e8356d;font-size:18p
 #log{height:22vh;overflow:auto}#chat div.q{display:flex;gap:4px;overflow-x:auto;margin:6px 0}.q button{white-space:nowrap}#msg{width:100%}
 [hidden]{display:none!important}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="/socket.io/socket.io.js"></script></head><body>
 <div id="start"><p>Welcome</p><h1>Our Love World ❤️</h1><p><i>Friends, family and love, one world</i></p>
 <div><input id="name" maxlength="14" placeholder="Apna naam likho" aria-label="Your name"><select id="who"><option value="boy">Boy</option><option value="girl">Girl</option></select>
@@ -27,6 +27,7 @@ h1{font-size:clamp(30px,8vw,64px)}#start button{background:#e8356d;font-size:18p
 <div class="f" id="joy" hidden><div id="knob"></div></div><div class="f" id="acts" hidden></div>
 <script type="module">
 import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const $=id=>document.getElementById(id), P=Math.PI, ids=['p1','p2','p3','p4'];
 let store={}; try{store=localStorage}catch(e){}
 const pid=store.pid||(store.pid=Math.random().toString(36).slice(2));
@@ -120,6 +121,36 @@ function pose(a,t){const[l,r]=a.legs,[L,R]=a.arms,[kl,kr]=a.knees,[el,er]=a.elbo
  else if(n==='dance'){const s=Math.sin(t*5);L.rotation.z=-2.1-s*.4;R.rotation.z=2.1-s*.4;el.rotation.x=er.rotation.x=-.7;a.b.rotation.y=Math.sin(t*1.5)*1.2;a.b.position.y=Math.abs(s)*.14;l.rotation.x=s*.35;r.rotation.x=-s*.35;kl.rotation.x=Math.max(0,s)*.7;kr.rotation.x=Math.max(0,-s)*.7}
  else if(n==='rose'){R.rotation.x=-1.1;er.rotation.x=-.5}
  else{const s=Math.sin(t*1.8);a.b.position.y=s*.008;L.rotation.x=s*.02;R.rotation.x=-s*.02}}
+const loader=new GLTFLoader(),V=(x,y,z)=>new T.Vector3(x,y,z),RAW='https://raw.githubusercontent.com/mrdoob/three.js/r160/examples/models/gltf/';
+function loadBody(a,girl){loader.load(RAW+(girl?'Michelle':'Soldier')+'.glb',gl=>{const root=new T.Group(),m=gl.scene,B={};root.add(m);
+ m.traverse(o=>{if(o.isMesh)o.frustumCulled=false;if(o.isBone)B[o.name.replace(/^mixamorig\d*:?/,'')]=o});
+ const at=n=>B[n].getWorldPosition(V(0,0,0));root.updateMatrixWorld(true);
+ if(at('LeftArm').x<at('RightArm').x)m.rotation.y+=P;
+ root.updateMatrixWorld(true);m.scale.multiplyScalar(1.65/(at('Head').y-at('LeftFoot').y));root.updateMatrixWorld(true);m.position.y+=.12-at('LeftFoot').y;
+ const rest={};for(const n in B)rest[n]={r:B[n].quaternion.clone(),now:B[n].quaternion.clone()};
+ a.g.add(root);a.g.add(a.rose);a.b.visible=false;a.rig={root,B,rest}},undefined,()=>say('','3D model load nahi hua, internet check karke page refresh karo'))}
+function rigPose(a,t,dt,hs){const{root,B,rest}=a.rig,n=a.anim,k=Math.min(1,dt*12);root.position.y=a.b.position.y;root.rotation.y=a.b.rotation.y;
+ const aim=(name,child,x,y,z)=>{const b=B[name],c=B[child];if(!b||!c)return;const s=rest[name];b.quaternion.copy(s.r);b.updateWorldMatrix(true,true);
+  const dir=c.getWorldPosition(V(0,0,0)).sub(b.getWorldPosition(V(0,0,0))).normalize(),want=V(x,y,z).normalize().applyQuaternion(root.getWorldQuaternion(new T.Quaternion()));
+  const q=new T.Quaternion().setFromUnitVectors(dir,want).multiply(b.getWorldQuaternion(new T.Quaternion()));
+  q.premultiply(b.parent.getWorldQuaternion(new T.Quaternion()).invert());s.now.slerp(q,k);b.quaternion.copy(s.now);b.updateWorldMatrix(false,true)};
+ const walk=n==='walk'||n==='run',run=n==='run',f=t*(run?11:7),breath=Math.sin(t*1.8)*.012;
+ let lean=run?.2:walk?.05:breath,tilt=0;if(n==='ride')lean=.4;if(n==='hug'){lean=.13;tilt=-.28}if(n==='kiss'){lean=.16;tilt=-.18}
+ aim('Spine','Spine1',0,1,lean);aim('Neck','Head',tilt,1,lean*.6);
+ for(const[S,s]of[['Left',1],['Right',-1]]){
+  let th=[s*.04,-1,0],sh=[0,-1,-.02],up=[s*.16,-1,0],fo=[s*.08,-1,.14];
+  if(walk){const p=s>0?f:f+P,q=Math.sin(p)*(run?.8:.45),bend=Math.max(0,Math.cos(p))*(run?1.5:.9),arm=-q*.75,el=arm+(run?1.4:.3);
+   th=[s*.03,-Math.cos(q),Math.sin(q)];sh=[0,-Math.cos(q-bend),Math.sin(q-bend)];up=[s*.14,-Math.cos(arm),Math.sin(arm)];fo=[s*.06,-Math.cos(el),Math.sin(el)]}
+  else if(n==='sit'){th=[s*.14,-.05,1];sh=[0,-1,.08];up=[s*.12,-.9,.35];fo=[-s*.12,-.4,.9]}
+  else if(n==='ride'){th=[s*.3,-.2,1];sh=[s*.1,-1,-.25];up=[s*.14,-.6,.8];fo=[0,-.25,1]}
+  else if(n==='hug'){up=[s*.55,s>0?.1:-.5,.85];fo=[-s*.9,s>0?0:-.1,.6]}
+  else if(n==='kiss'){up=[s*.3,-.8,.55];fo=[-s*.5,-.2,.85]}
+  else if(n==='dance'){const w=Math.sin(t*5+s);up=[s*.8,.25+w*.35,.3];fo=[-s*.1,1,.3+w*.3];th=[s*.12,-1,Math.max(0,w)*.4];sh=[0,-1,-Math.max(0,w)*.4]}
+  else if(n==='rose'&&s<0){up=[-.15,-.55,.85];fo=[.05,.05,1]}
+  if(hs===s){up=[s*.36,-1,.02];fo=[s*.42,-1,.08]}
+  aim(S+'Arm',S+'ForeArm',...up);aim(S+'ForeArm',S+'Hand',...fo);aim(S+'Hand',S+'HandMiddle1',...fo);
+  aim(S+'UpLeg',S+'Leg',...th);aim(S+'Leg',S+'Foot',...sh)}
+ if(a.rose.visible){a.rose.position.copy(a.g.worldToLocal(B.RightHand.getWorldPosition(V(0,0,0))));a.rose.position.y+=.25}}
 // motorcycle
 const bike=new T.Group();for(const z of[-1,1]){const w=mesh(new T.TorusGeometry(.45,.15,8,18),0x15151c,0,.55,z,bike);w.rotation.y=P/2}
 box(.55,.5,1.6,0xe0113c,0,.95,.1,bike);box(.5,.18,1.3,0x222222,0,1.22,-.5,bike);box(1.1,.1,.1,0x999999,0,1.65,.85,bike);box(.15,1,.15,0xbbbbbb,0,1.1,.95,bike);ball(.18,new T.MeshBasicMaterial({color:0xfff2b0}),0,1.3,1.1,bike);
@@ -130,7 +161,7 @@ function love(x,y,z){const m=mesh(hg,new T.MeshBasicMaterial({color:0xff3b72,sid
 
 // network
 let me,role,sock,hold=null;const av={};
-function add(r,look){if(av[r])scene.remove(av[r].g);const a=av[r]=person(r,look);const sx=ids.indexOf(r)*3-4.5;a.g.position.set(sx,0,50);a.tx=sx;a.tz=50;return a}
+function add(r,look){if(av[r])scene.remove(av[r].g);const a=av[r]=person(r,look);loadBody(a,look?.style==='girl');a.g.children.find(o=>o.isSprite).position.y=2.45;const sx=ids.indexOf(r)*3-4.5;a.g.position.set(sx,0,50);a.tx=sx;a.tz=50;return a}
 const others=()=>Object.keys(av).filter(r=>r!==role&&av[r].g.visible);
 const near=()=>others().sort((a,b)=>av[a].g.position.distanceTo(me.g.position)-av[b].g.position.distanceTo(me.g.position))[0];
 const status=()=>{$('status').textContent=sock.connected?'🟢 '+(others().length+1)+'/4 online':'Reconnecting…'};
@@ -154,8 +185,7 @@ $('enter').onclick=()=>{
  sock.on('seats',s=>{const was=seats.indexOf(role);seats=s;speed=0;hold=null;if(was>=0&&!s.includes(role)){me.g.position.x=bike.position.x+2;me.g.position.z=bike.position.z}});
  sock.on('act',d=>{const now=performance.now();
   if(d.a==='hold'){hold=d.on?{a:d.from,b:d.to}:null;say('',d.on?'Holding hands 🤝':'Let go of hands');return}
-  for(const r in d.pos){const a=av[r];if(!a)continue;const[x,z,f]=d.pos[r];a.g.position.set(x,0,z);Object.assign(a,{tx:x,ty:0,tz:z,tr:f});a.g.rotation.y=f;
-   a.anim=d.a;a.until=now+(d.a==='sit'?3600e3:5000);if(d.a==='rose'){a.anim=r===d.from?'rose':'idle';a.rose.visible=true;setTimeout(()=>a.rose.visible=false,15000)}}});
+  for(const r in d.pos){const a=av[r];if(!a)continue;const[x,z,f]=d.pos[r];a.goal={x,z,f,n:d.a==='rose'?(r===d.from?'rose':'idle'):d.a,dur:d.a==='sit'?3600e3:6000};a.until=now+3600e3;if(d.a==='rose'){a.rose.visible=true;setTimeout(()=>a.rose.visible=false,15000)}}});
 };
 function act(k){
  if(k==='bike'){if(!seats.includes(role)&&me.g.position.distanceTo(bike.position)>7)return say('','Walk closer to the motorcycle 🏍️'),$('chat').style.display='block';return sock.emit('bike')}
@@ -164,7 +194,7 @@ function act(k){
  if(seats.some(Boolean))return;
  if(k==='hold')return sock.emit('act',{a:'hold',on:!(hold&&(hold.a===role||hold.b===role)),to:pr});
  const A=me.g.position,B=o.g.position;let x=(A.x+B.x)/2,z=(A.z+B.z)/2;if(inLake(x,z)||onBridge(x,z)){x=A.x;z=A.z}
- const gap={hug:.42,kiss:.6,dance:1.6,rose:1.6}[k];let pos;
+ const gap={hug:.38,kiss:.45,dance:1.6,rose:1.6}[k];let pos;
  if(k==='sit'){const[bx,bz]=benches.reduce((a,b)=>Math.hypot(a[0]-x,a[1]-z)<Math.hypot(b[0]-x,b[1]-z)?a:b);pos={[role]:[bx-.7,bz,0],[pr]:[bx+.7,bz,0]}}
  else pos={[role]:[x-gap/2,z,P/2],[pr]:[x+gap/2,z,-P/2]};
  hold=null;sock.emit('act',{a:k,pos})}
@@ -200,15 +230,19 @@ ren.setAnimationLoop(now=>{const dt=Math.min((now-last)/1000,.05),t=now/1000;las
  else if(seats[0]&&bt){const k=Math.min(1,dt*10);bike.position.x+=(bt[0]-bike.position.x)*k;bike.position.z+=(bt[1]-bike.position.z)*k;bike.rotation.y=turn(bike.rotation.y,bt[2],k)}
  for(const r in av){const a=av[r],g=a.g,i=seats.indexOf(r),o=hold&&(r===hold.a?av[hold.b]:r===hold.b?av[hold.a]:null);
   if(i>=0){const off=i?-.7:.15,f=bike.rotation.y;g.position.set(bike.position.x+Math.sin(f)*off,.25,bike.position.z+Math.cos(f)*off);g.rotation.y=f;a.anim='ride';a.until=0}
-  else if(a===me){const len=Math.hypot(x,y);
-   if(hold?.b===role&&o?.g.visible){const f=o.g.rotation.y,tx=o.g.position.x-Math.cos(f)*1.1,tz=o.g.position.z+Math.sin(f)*1.1,d=Math.hypot(tx-g.position.x,tz-g.position.z);g.position.set(tx,o.g.position.y,tz);g.rotation.y=f;a.anim=d>.02?'walk':'idle'}
+  else if(a===me){const len=Math.hypot(x,y);if(len>.15)a.goal=null;
+   if(hold?.b===role&&o?.g.visible){const f=o.g.rotation.y,tx=o.g.position.x-Math.cos(f)*.75,tz=o.g.position.z+Math.sin(f)*.75,d=Math.hypot(tx-g.position.x,tz-g.position.z);g.position.set(tx,o.g.position.y,tz);g.rotation.y=f;a.anim=d>.02?'walk':'idle'}
    else if(len>.15){const s=(len>.9?8:4)*dt/Math.max(1,len),mx=(Math.sin(yaw)*y-Math.cos(yaw)*x)*s,mz=(Math.cos(yaw)*y+Math.sin(yaw)*x)*s;
     let nx=g.position.x+mx,nz=g.position.z+mz;if(!inLake(nx,nz)||onBridge(nx,nz))g.position.set(Math.max(-120,Math.min(120,nx)),height(nx,nz),Math.max(-120,Math.min(110,nz)));
     g.rotation.y=Math.atan2(mx,mz);a.anim=len>.9?'run':'walk';a.until=0}
    else if(a.until<now)a.anim='idle'}
-  else{const k=Math.min(1,dt*10);g.position.x+=(a.tx-g.position.x)*k;g.position.y+=(a.ty-g.position.y)*k;g.position.z+=(a.tz-g.position.z)*k;g.rotation.y=turn(g.rotation.y,a.tr,k);if(a.anim==='ride')a.anim='idle'}
+  else if(!a.goal){const k=Math.min(1,dt*10);g.position.x+=(a.tx-g.position.x)*k;g.position.y+=(a.ty-g.position.y)*k;g.position.z+=(a.tz-g.position.z)*k;g.rotation.y=turn(g.rotation.y,a.tr,k);if(a.anim==='ride')a.anim='idle'}
+  const q=a.goal;if(q){const dx=q.x-g.position.x,dz=q.z-g.position.z,l=Math.hypot(dx,dz);
+   if(l>.05&&i<0){const m=Math.min(l,dt*2.2);g.position.x+=dx/l*m;g.position.z+=dz/l*m;g.position.y=0;g.rotation.y=Math.atan2(dx,dz);a.anim='walk'}
+   else{g.rotation.y=q.f;a.anim=q.n;a.until=now+q.dur;Object.assign(a,{tx:q.x,ty:0,tz:q.z,tr:q.f});a.goal=null}}
   pose(a,t);
   if(o?.g.visible&&i<0)a.arms[r===hold.a?0:1].rotation.z=r===hold.a?-.65:.65;
+  if(a.rig)rigPose(a,t,dt,o?.g.visible&&i<0?(r===hold.a?-1:1):0);
   if((a.anim==='kiss'||a.anim==='hug')&&Math.random()<dt*4)love(g.position.x,2.4,g.position.z)}
  if(me){const p=me.g.position,d=seat>=0?10:5.5;cam.position.set(p.x-Math.sin(yaw)*d,p.y+3.6,p.z-Math.cos(yaw)*d);cam.lookAt(p.x,p.y+1.7,p.z);
   if(now-sent>66&&sock.connected){sent=now;sock.emit('s',{x:p.x,y:p.y,z:p.z,r:me.g.rotation.y,a:me.anim,bike:seat===0?[bike.position.x,bike.position.z,bike.rotation.y]:null})}}
