@@ -93,9 +93,10 @@ function person(role,look={}){const g=new T.Group(),b=new T.Group();g.add(b);con
  const oval=(r,m,x,y,z,sx,sy,sz,p=b)=>{const o=ball(r,m,x,y,z,p);o.scale.set(sx,sy,sz);return o};
  const lathe=(pts,m)=>{const o=mesh(new T.LatheGeometry(pts.map(q=>new T.Vector2(...q)),18),m,0,0,0,b);o.scale.z=.68;return o};
  const knees=[],elbows=[];
- const legs=[-.14,.14].map(x=>{const hip=joint(b,x,1.02);part(.13,.09,.48,pm,hip);const k=joint(hip,0,-.48);part(.09,.065,.46,pm,k);oval(.1,S(girl?0x8a1c3c:0x2b1d16,.4),0,-.49,.07,.9,.6,1.7,k);knees.push(k);return hip});
- const w=girl?.29:.36;
- const arms=[-1,1].map(s=>{const sh=joint(b,s*w,1.68);ball(.11,cl,0,0,0,sh);part(.095,.07,.36,cl,sh);const e=joint(sh,0,-.36);part(.065,.048,.33,sk,e);oval(.065,sk,0,-.4,0,.8,1.3,.6,e);elbows.push(e);return sh});
+ const legs=[-.14,.14].map(x=>{const hip=joint(b,x,1.02);part(.155,.115,.48,pm,hip);const k=joint(hip,0,-.48);part(.115,.085,.46,pm,k);oval(.1,S(girl?0x8a1c3c:0x2b1d16,.4),0,-.49,.07,.9,.6,1.7,k);knees.push(k);return hip});
+ if(!girl)oval(.22,pm,0,1.0,0,1.05,.75,.72);
+ const w=girl?.27:.32;
+ const arms=[-1,1].map(s=>{const sh=joint(b,s*w,1.68);ball(.09,cl,0,0,0,sh);part(.1,.08,.36,cl,sh);const e=joint(sh,0,-.36);part(.078,.056,.33,sk,e);oval(.065,sk,0,-.4,0,.8,1.3,.6,e);elbows.push(e);return sh});
  lathe(girl?[[.2,.98],[.18,1.2],[.27,1.45],[.25,1.66],[.09,1.78]]:[[.22,.98],[.23,1.2],[.33,1.52],[.32,1.68],[.1,1.8]],cl);
  if(girl){lathe([[.46,.55],[.33,.8],[.19,1.18]],S(c)).material.side=2;const belt=lathe([[.195,1.14],[.195,1.2]],S(0xe8c468,.3))}else lathe([[.23,.96],[.235,1.06]],dark);
  mesh(new T.CylinderGeometry(.08,.09,.16,10),sk,0,1.84,0,b);
@@ -209,7 +210,7 @@ ren.setAnimationLoop(now=>{const dt=Math.min((now-last)/1000,.05),t=now/1000;las
   pose(a,t);
   if(o?.g.visible&&i<0)a.arms[r===hold.a?0:1].rotation.z=r===hold.a?-.65:.65;
   if((a.anim==='kiss'||a.anim==='hug')&&Math.random()<dt*4)love(g.position.x,2.4,g.position.z)}
- if(me){const p=me.g.position,d=seat>=0?11:8;cam.position.set(p.x-Math.sin(yaw)*d,p.y+4.5,p.z-Math.cos(yaw)*d);cam.lookAt(p.x,p.y+1.7,p.z);
+ if(me){const p=me.g.position,d=seat>=0?10:5.5;cam.position.set(p.x-Math.sin(yaw)*d,p.y+3.6,p.z-Math.cos(yaw)*d);cam.lookAt(p.x,p.y+1.7,p.z);
   if(now-sent>66&&sock.connected){sent=now;sock.emit('s',{x:p.x,y:p.y,z:p.z,r:me.g.rotation.y,a:me.anim,bike:seat===0?[bike.position.x,bike.position.z,bike.rotation.y]:null})}}
  else{cam.position.set(Math.sin(t*.1)*40,18,Math.cos(t*.1)*40);cam.lookAt(0,2,0)}
  ren.render(scene,cam)});
