@@ -28,6 +28,7 @@ h1{font-size:clamp(30px,8vw,64px)}#start button{background:#e8356d;font-size:18p
 <script type="module">
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
 const $=id=>document.getElementById(id), P=Math.PI, ids=['p1','p2','p3','p4'];
 let store={}; try{store=localStorage}catch(e){}
 const pid=store.pid||(store.pid=Math.random().toString(36).slice(2));
@@ -87,48 +88,52 @@ for(let i=0;i<14;i++){const a=i/14*P*2,x=Math.cos(a)*54,z=Math.sin(a)*54;box(.25
 
 // people
 function label(text){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 36px sans-serif';g.textAlign='center';g.fillStyle='#fff';g.shadowColor='#000';g.shadowBlur=8;g.fillText(text,128,44);const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false}));s.scale.set(2.6,.65,1);return s}
-function person(role,look={}){const g=new T.Group(),b=new T.Group();g.add(b);const girl=look.style==='girl',c=look.cloth||'#2d4a8a',hc=look.hc||'#24140f',skin=0xd99a73,pant=girl?skin:0x26304a;
- const S=(col,rough=.75)=>new T.MeshStandardMaterial({color:col,roughness:rough}),sk=S(skin,.65),cl=S(c),hm=S(hc,.5),pm=S(pant),dark=S(0x1a1210,.4);
- const part=(r1,r2,len,m,p)=>{mesh(new T.CylinderGeometry(r1,r2,len,10),m,0,-len/2,0,p);ball(r2,m,0,-len,0,p)};
+function person(role,look={}){const g=new T.Group(),b=new T.Group();g.add(b);const girl=look.style==='girl',c=look.cloth||'#2d4a8a',hc=look.hc||'#2a1d24';
+ const S=col=>new T.MeshToonMaterial({color:col}),cl=S(c),sk=S(0xf6c6a0),hm=S(hc),ink=new T.MeshBasicMaterial({color:0x3a2028}),pink=new T.MeshBasicMaterial({color:0xf28b91}),pm=S(girl?0x6b4a7a:0x34495e);
  const joint=(p,x,y)=>{const j=new T.Group();j.position.set(x,y,0);p.add(j);return j};
- const oval=(r,m,x,y,z,sx,sy,sz,p=b)=>{const o=ball(r,m,x,y,z,p);o.scale.set(sx,sy,sz);return o};
- const lathe=(pts,m)=>{const o=mesh(new T.LatheGeometry(pts.map(q=>new T.Vector2(...q)),18),m,0,0,0,b);o.scale.z=.68;return o};
+ const tube=(r,len,m,p)=>mesh(new T.CapsuleGeometry(r,len,4,10),m,0,-len/2,0,p);
+ const oval=(r,m,x,y,z,sx,sy,sz,p)=>{const o=ball(r,m,x,y,z,p);o.scale.set(sx,sy,sz);return o};
  const knees=[],elbows=[];
- const legs=[-.14,.14].map(x=>{const hip=joint(b,x,1.02);part(.155,.115,.48,pm,hip);const k=joint(hip,0,-.48);part(.115,.085,.46,pm,k);oval(.1,S(girl?0x8a1c3c:0x2b1d16,.4),0,-.49,.07,.9,.6,1.7,k);knees.push(k);return hip});
- if(!girl)oval(.22,pm,0,1.0,0,1.05,.75,.72);
- const w=girl?.27:.32;
- const arms=[-1,1].map(s=>{const sh=joint(b,s*w,1.68);ball(.09,cl,0,0,0,sh);part(.1,.08,.36,cl,sh);const e=joint(sh,0,-.36);part(.078,.056,.33,sk,e);oval(.065,sk,0,-.4,0,.8,1.3,.6,e);elbows.push(e);return sh});
- lathe(girl?[[.2,.98],[.18,1.2],[.27,1.45],[.25,1.66],[.09,1.78]]:[[.22,.98],[.23,1.2],[.33,1.52],[.32,1.68],[.1,1.8]],cl);
- if(girl){lathe([[.46,.55],[.33,.8],[.19,1.18]],S(c)).material.side=2;const belt=lathe([[.195,1.14],[.195,1.2]],S(0xe8c468,.3))}else lathe([[.23,.96],[.235,1.06]],dark);
- mesh(new T.CylinderGeometry(.08,.09,.16,10),sk,0,1.84,0,b);
- oval(.24,sk,0,2.08,0,.94,1.14,.96);
- for(const s of[-1,1]){oval(.045,S(0xffffff,.3),s*.085,2.11,.205,1.2,.75,.5);ball(.022,dark,s*.085,2.11,.232,b);box(.095,.018,.02,hm,s*.088,2.17,.222,b);oval(.045,sk,s*.228,2.08,0,.5,1.2,.8)}
- oval(.032,sk,0,2.04,.228,.8,1.5,1);oval(.05,S(girl?0xc2375a:0xa85f55,.35),0,1.955,.205,1.3,.4,.6);
- const cap=mesh(new T.SphereGeometry(.26,18,12,0,P*2,0,P*.5),hm,0,2.14,-.02,b);cap.rotation.x=-.35;cap.scale.set(1,1.1,1.05);
- oval(.23,hm,0,2.11,-.075,1.05,1.1,.9);
- if(look.hair==='long'){oval(.24,hm,0,1.86,-.15,1.1,1.7,.55);for(const s of[-1,1])oval(.08,hm,s*.22,1.95,-.02,.7,2.4,1)}
- if(look.hair==='bun')ball(.14,hm,0,2.3,-.23,b);
- if(girl)for(const s of[-1,1])ball(.025,S(0xffd24a,.2),s*.235,2.01,.02,b);
- const rose=new T.Group();ball(.09,0xd5002f,0,0,0,rose);box(.025,.35,.025,0x2e7d32,0,-.18,0,rose);rose.position.set(0,-.42,.1);rose.visible=false;elbows[1].add(rose);
- const n=label(look.name||'Friend');n.position.y=2.85;g.add(n);scene.add(g);
- return{name:look.name||'Friend',g,b,legs,arms,knees,elbows,rose,anim:'idle',until:0,tx:0,ty:0,tz:0,tr:0}}
-function pose(a,t){const[l,r]=a.legs,[L,R]=a.arms,[kl,kr]=a.knees,[el,er]=a.elbows,n=a.anim;for(const p of[...a.legs,...a.arms,...a.knees,...a.elbows])p.rotation.set(0,0,0);a.b.rotation.set(0,0,0);a.b.position.y=0;
+ const legs=[-.15,.15].map(x=>{const h=joint(b,x,.8);tube(.12,.34,pm,h);const k=joint(h,0,-.36);tube(.105,.32,pm,k);oval(.13,S(0xfff6ee),0,-.38,.06,.95,.65,1.4,k);knees.push(k);return h});
+ const arms=[-1,1].map(s=>{const sh=joint(b,s*.3,1.32);tube(.105,.24,cl,sh);const e=joint(sh,0,-.27);tube(.085,.2,cl,e);ball(.095,sk,0,-.29,0,e);elbows.push(e);return sh});
+ const body=mesh(new T.LatheGeometry([[0,.7],[.3,.72],[girl?.27:.29,1],[girl?.27:.32,1.28],[.12,1.46],[0,1.47]].map(q=>new T.Vector2(...q)),20),cl,0,0,0,b);body.scale.z=.75;
+ if(girl)mesh(new T.CylinderGeometry(.27,.46,.34,18),cl,0,.77,0,b);
+ mesh(new T.CylinderGeometry(.09,.09,.18,12),sk,0,1.48,0,b);
+ const head=joint(b,0,1.5),y=.44;
+ oval(.46,sk,0,y,0,1,.96,.95,head);
+ for(const s of[-1,1]){oval(.09,sk,s*.45,y-.03,0,.55,1,.7,head);
+  mesh(new T.TorusGeometry(.075,.017,6,14,P),ink,s*.17,y-.01,.428,head);
+  const br=mesh(new T.TorusGeometry(.11,.012,6,10,P*.5),ink,s*.17,y+.02,.425,head);br.rotation.z=P*.25;
+  oval(.072,pink,s*.27,y-.12,.352,1.2,.65,.4,head).rotation.y=s*.6}
+ mesh(new T.TorusGeometry(.07,.016,6,14,P),ink,0,y-.13,.425,head).rotation.z=P;
+ const cap=mesh(new T.SphereGeometry(.49,22,14,0,P*2,0,P*.5),hm,0,y+.05,-.02,head);cap.rotation.x=-.5;
+ oval(.45,hm,0,y+.02,-.09,1.05,1,.92,head);
+ for(const[x,h,r]of[[-.26,.28,.5],[-.08,.32,.35],[.13,.33,-.35],[.29,.27,-.6]])oval(.14,hm,x,y+h,.31,1.25,.62,.6,head).rotation.z=r;
+ if(girl){if(look.hair!=='short'){if(look.hair==='bun')oval(.2,hm,0,y+.52,-.12,1,1,1,head);else oval(.42,hm,0,y-.34,-.27,1.08,1.35,.55,head);
+   for(const s of[-1,1])oval(.13,hm,s*.42,y-.17,.07,.75,2.5,.9,head)}
+  for(const s of[-1,1])mesh(new T.ConeGeometry(.08,.14,8),S(0xe8365d),.27+s*.07,y+.43,.2,head).rotation.z=s*P/2}
+ else oval(.17,hm,.06,y+.48,.08,1.2,.7,1,head).rotation.z=-.3;
+ const rose=new T.Group();ball(.11,0xd5002f,0,0,0,rose);box(.03,.38,.03,0x2e7d32,0,-.2,0,rose);rose.position.set(0,-.3,.14);rose.visible=false;elbows[1].add(rose);
+ const n=label(look.name||'Friend');n.position.y=2.75;g.add(n);scene.add(g);
+ return{name:look.name||'Friend',g,b,head,legs,arms,knees,elbows,rose,anim:'idle',until:0,tx:0,ty:0,tz:0,tr:0}}
+function pose(a,t){a.head.rotation.z=a.anim==='hug'||a.anim==='kiss'?.2:Math.sin(t*1.3)*.025;const[l,r]=a.legs,[L,R]=a.arms,[kl,kr]=a.knees,[el,er]=a.elbows,n=a.anim;for(const p of[...a.legs,...a.arms,...a.knees,...a.elbows])p.rotation.set(0,0,0);a.b.rotation.set(0,0,0);a.b.position.y=0;
  L.rotation.z=-.09;R.rotation.z=.09;el.rotation.x=er.rotation.x=-.15;
  if(n==='walk'||n==='run'){const fast=n==='run',f=t*(fast?12:7.5),s=Math.sin(f),k=Math.cos(f),A=fast?.95:.5;l.rotation.x=s*A;r.rotation.x=-s*A;kl.rotation.x=Math.max(0,-k)*A*1.7;kr.rotation.x=Math.max(0,k)*A*1.7;L.rotation.x=-s*A*.8;R.rotation.x=s*A*.8;el.rotation.x=er.rotation.x=fast?-1.3:-.3;a.b.position.y=Math.abs(k)*(fast?.09:.04);a.b.rotation.x=fast?.18:.04}
- else if(n==='sit'||n==='ride'){const ride=n==='ride';l.rotation.x=r.rotation.x=-1.45;kl.rotation.x=kr.rotation.x=ride?1.2:1.45;L.rotation.x=R.rotation.x=ride?-.9:-.3;el.rotation.x=er.rotation.x=ride?-.4:-.8;a.b.position.y=ride?.15:.05}
+ else if(n==='sit'||n==='ride'){const ride=n==='ride';l.rotation.x=r.rotation.x=-1.45;kl.rotation.x=kr.rotation.x=ride?1.2:1.45;L.rotation.x=R.rotation.x=ride?-.9:-.3;el.rotation.x=er.rotation.x=ride?-.4:-.8;a.b.position.y=ride?.35:.22}
  else if(n==='hug'){L.rotation.set(-1.35,0,.3);R.rotation.set(-1.35,0,-.3);el.rotation.x=er.rotation.x=-.6;a.b.rotation.x=.09}
  else if(n==='kiss'){a.b.rotation.x=.17+Math.sin(t*2)*.02;L.rotation.x=R.rotation.x=-.6;el.rotation.x=er.rotation.x=-.9}
  else if(n==='dance'){const s=Math.sin(t*5);L.rotation.z=-2.1-s*.4;R.rotation.z=2.1-s*.4;el.rotation.x=er.rotation.x=-.7;a.b.rotation.y=Math.sin(t*1.5)*1.2;a.b.position.y=Math.abs(s)*.14;l.rotation.x=s*.35;r.rotation.x=-s*.35;kl.rotation.x=Math.max(0,s)*.7;kr.rotation.x=Math.max(0,-s)*.7}
  else if(n==='rose'){R.rotation.x=-1.1;er.rotation.x=-.5}
  else{const s=Math.sin(t*1.8);a.b.position.y=s*.008;L.rotation.x=s*.02;R.rotation.x=-s*.02}}
 const loader=new GLTFLoader(),V=(x,y,z)=>new T.Vector3(x,y,z),RAW='https://raw.githubusercontent.com/mrdoob/three.js/r160/examples/models/gltf/';
-function loadBody(a,girl){loader.load(RAW+(girl?'Michelle':'Xbot')+'.glb',gl=>{const root=new T.Group(),m=gl.scene,B={};root.add(m);
+function loadBody(a,girl){const setup=(m,paint)=>{const root=new T.Group(),B={};root.add(m);
  m.traverse(o=>{if(o.isMesh)o.frustumCulled=false;if(o.isBone)B[o.name.replace(/^mixamorig\d*:?/,'')]=o});
  const at=n=>B[n].getWorldPosition(V(0,0,0));root.updateMatrixWorld(true);
  if(at('LeftArm').x<at('RightArm').x)m.rotation.y+=P;
  root.updateMatrixWorld(true);m.scale.multiplyScalar(1.65/(at('Head').y-at('LeftFoot').y));root.updateMatrixWorld(true);m.position.y+=.12-at('LeftFoot').y;
  const rest={};for(const n in B)rest[n]={r:B[n].quaternion.clone(),now:B[n].quaternion.clone()};
- a.g.add(root);if(!girl)dress(a,m,B,at);a.g.add(a.rose);a.b.visible=false;a.rig={root,B,rest}},undefined,()=>say('','3D model load nahi hua, internet check karke page refresh karo'))}
+ a.g.add(root);if(paint)dress(a,m,B,at);a.g.add(a.rose);a.b.visible=false;a.rig={root,B,rest}};
+ new FBXLoader().load(girl?'girl.fbx':'boy.fbx',o=>setup(o,false),undefined,()=>loader.load(RAW+(girl?'Michelle':'Xbot')+'.glb',gl=>setup(gl.scene,!girl),undefined,()=>say('','3D model load nahi hua, page refresh karo')))}
 function rigPose(a,t,dt,hs){const{root,B,rest}=a.rig,n=a.anim,k=Math.min(1,dt*12);root.position.y=a.b.position.y;root.rotation.y=a.b.rotation.y;
  const aim=(name,child,x,y,z)=>{const b=B[name],c=B[child];if(!b||!c)return;const s=rest[name];b.quaternion.copy(s.r);b.updateWorldMatrix(true,true);
   const dir=c.getWorldPosition(V(0,0,0)).sub(b.getWorldPosition(V(0,0,0))).normalize(),want=V(x,y,z).normalize().applyQuaternion(root.getWorldQuaternion(new T.Quaternion()));
@@ -176,7 +181,7 @@ function love(x,y,z){const m=mesh(hg,new T.MeshBasicMaterial({color:0xff3b72,sid
 
 // network
 let me,role,sock,hold=null;const av={};
-function add(r,look){if(av[r])scene.remove(av[r].g);const a=av[r]=person(r,look);loadBody(a,look?.style==='girl');a.g.children.find(o=>o.isSprite).position.y=2.45;const sx=ids.indexOf(r)*3-4.5;a.g.position.set(sx,0,50);a.tx=sx;a.tz=50;return a}
+function add(r,look){if(av[r])scene.remove(av[r].g);const a=av[r]=person(r,look);const sx=ids.indexOf(r)*3-4.5;a.g.position.set(sx,0,50);a.tx=sx;a.tz=50;return a}
 const others=()=>Object.keys(av).filter(r=>r!==role&&av[r].g.visible);
 const near=()=>others().sort((a,b)=>av[a].g.position.distanceTo(me.g.position)-av[b].g.position.distanceTo(me.g.position))[0];
 const status=()=>{$('status').textContent=sock.connected?'🟢 '+(others().length+1)+'/4 online':'Reconnecting…'};
@@ -209,7 +214,7 @@ function act(k){
  if(seats.some(Boolean))return;
  if(k==='hold')return sock.emit('act',{a:'hold',on:!(hold&&(hold.a===role||hold.b===role)),to:pr});
  const A=me.g.position,B=o.g.position;let x=(A.x+B.x)/2,z=(A.z+B.z)/2;if(inLake(x,z)||onBridge(x,z)){x=A.x;z=A.z}
- const gap={hug:.38,kiss:.45,dance:1.6,rose:1.6}[k];let pos;
+ const gap={hug:.7,kiss:.76,dance:1.6,rose:1.6}[k];let pos;
  if(k==='sit'){const[bx,bz]=benches.reduce((a,b)=>Math.hypot(a[0]-x,a[1]-z)<Math.hypot(b[0]-x,b[1]-z)?a:b);pos={[role]:[bx-.7,bz,0],[pr]:[bx+.7,bz,0]}}
  else pos={[role]:[x-gap/2,z,P/2],[pr]:[x+gap/2,z,-P/2]};
  hold=null;sock.emit('act',{a:k,pos})}
@@ -246,7 +251,7 @@ ren.setAnimationLoop(now=>{const dt=Math.min((now-last)/1000,.05),t=now/1000;las
  for(const r in av){const a=av[r],g=a.g,i=seats.indexOf(r),o=hold&&(r===hold.a?av[hold.b]:r===hold.b?av[hold.a]:null);
   if(i>=0){const off=i?-.7:.15,f=bike.rotation.y;g.position.set(bike.position.x+Math.sin(f)*off,.25,bike.position.z+Math.cos(f)*off);g.rotation.y=f;a.anim='ride';a.until=0}
   else if(a===me){const len=Math.hypot(x,y);if(len>.15)a.goal=null;
-   if(hold?.b===role&&o?.g.visible){const f=o.g.rotation.y,tx=o.g.position.x-Math.cos(f)*.75,tz=o.g.position.z+Math.sin(f)*.75,d=Math.hypot(tx-g.position.x,tz-g.position.z);g.position.set(tx,o.g.position.y,tz);g.rotation.y=f;a.anim=d>.02?'walk':'idle'}
+   if(hold?.b===role&&o?.g.visible){const f=o.g.rotation.y,tx=o.g.position.x-Math.cos(f)*1.05,tz=o.g.position.z+Math.sin(f)*1.05,d=Math.hypot(tx-g.position.x,tz-g.position.z);g.position.set(tx,o.g.position.y,tz);g.rotation.y=f;a.anim=d>.02?'walk':'idle'}
    else if(len>.15){const s=(len>.9?8:4)*dt/Math.max(1,len),mx=(Math.sin(yaw)*y-Math.cos(yaw)*x)*s,mz=(Math.cos(yaw)*y+Math.sin(yaw)*x)*s;
     let nx=g.position.x+mx,nz=g.position.z+mz;if(!inLake(nx,nz)||onBridge(nx,nz))g.position.set(Math.max(-120,Math.min(120,nx)),height(nx,nz),Math.max(-120,Math.min(110,nz)));
     g.rotation.y=Math.atan2(mx,mz);a.anim=len>.9?'run':'walk';a.until=0}
